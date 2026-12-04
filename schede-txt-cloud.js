@@ -6,8 +6,9 @@
  login.href='./index.html';login.textContent='Accedi a Kleos';login.className='txtCloudLogin';login.hidden=true;
  controls.append(login);
  const editorMode=Boolean(save),limit=10*1024*1024,ownerKey='kleos-txt-offline-owner';
- const publicCache='public-monitor';
- const cachedOwner=()=>editorMode?localStorage.getItem(ownerKey):publicCache;
+ const publicCache='public-monitor', guestCache='public-editor';
+ let authenticated=false;
+ const cachedOwner=()=>editorMode?(localStorage.getItem(ownerKey)||guestCache):publicCache;
  let busy=false,selected='',available=new Map(),offline=new Map(),database,authBound=false;
  function report(text){status.textContent=text;}
  function cache(mode,operation){
@@ -24,7 +25,7 @@
    tx.onerror=()=>reject(tx.error||request.error);
   }));
  }
- async function storage(){
+ async function storage(write=false){
   if(editorMode&&window.supabase)db??=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   const connection=editorMode?db:client;
   if(location.protocol==='file:')throw Error('Apri il monitor dal sito Kleos per usare Supabase.');
@@ -36,17 +37,20 @@
    connection.auth.onAuthStateChange(event=>{
     if(event==='SIGNED_OUT'){
      localStorage.removeItem(ownerKey);offline.clear();available.clear();draw();
-     login.hidden=false;report('Accedi a Kleos per vedere le schede online.');
+     authenticated=false;login.hidden=false;report('Accedi a Kleos per modificare le schede.');
+     setTimeout(()=>action(sync),0);
     }
    });
   }
   const {data,error}=await connection.auth.getSession();
-  if(error)throw error;
-  if(!data.session){
-   localStorage.removeItem(ownerKey);offline.clear();available.clear();draw();
+  if(error||!data?.session){
+   authenticated=false;
+   localStorage.removeItem(ownerKey);
    login.hidden=false;
-   throw Error('La sessione Kleos manca o è scaduta. Accedi al sito e riapri il monitor dal Pannello amministrazione.');
+   if(write)throw Error('Accedi a Kleos per salvare o eliminare le schede.');
+   return {bucket:connection.storage.from('schede-txt'),owner:guestCache};
   }
+  authenticated=true;
   login.hidden=true;
   const owner=data.session.user.id;
   localStorage.setItem(ownerKey,owner);
@@ -83,10 +87,14 @@
    for(let offset=0;;offset+=100){
     const {data,error}=await bucket.list('',{limit:100,offset,sortBy:{column:'name',order:'asc'}});
     if(error)throw error;
-    for(const f of data)if(f.id&&/.txt$/i.test(f.name))online.set(f.name,f);
+    for(const f of data)if(f.id&&/\.txt$/i.test(f.name))online.set(f.name,f);
     if(data.length<100)break;
    }
    if(cachedOwner()!==owner)return;
+   if(!online.size&&offline.size){
+    available=new Map(offline);draw();
+    report("Supabase: 0 schede online. Conservate "+offline.size+" copie offline.");return;
+   }
    available=online;draw();
    const next=new Map(),pending=[...online];
    let failed=0;
@@ -102,7 +110,7 @@
    if(cachedOwner()!==owner)return;
    await cache('readwrite',store=>store.put([...next],owner));
    offline=next;draw();
-   report(failed?next.size+' schede disponibili offline. Aggiorna per riprovare la sincronizzazione.':next.size+' schede disponibili offline.');
+   report('Supabase: '+online.size+' schede online · '+next.size+' copie offline.'+(failed?' Download non riusciti: '+failed+'.':'')+(editorMode&&!authenticated?' Accedi per modificare.':''));
   }catch(error){
    available=new Map(offline);draw();
    report((error.message||String(error))+(offline.size?' · '+offline.size+' schede offline disponibili.':''));
@@ -112,7 +120,7 @@
   if(busy)return;
   busy=true;refresh.disabled=true;if(save)save.disabled=true;
   try{await work();}catch(error){report(error.message||String(error));}
-  finally{busy=false;refresh.disabled=false;if(save)save.disabled=!navigator.onLine;}
+  finally{busy=false;refresh.disabled=false;if(save)save.disabled=!navigator.onLine||!authenticated;}
  }
  refresh.onclick=()=>action(sync);
  let openRequest=0;
@@ -140,7 +148,7 @@
   const name=safeTxtFilename(filename.value).normalize('NFKD').replace(/\p{M}/gu,'').replace(/[^a-zA-Z0-9_. -]/g,'-');
   const content=sheetTxtContent(),blob=new Blob(['\uFEFF'+content],{type:'text/plain'});
   if(blob.size>limit)throw Error('La scheda supera 10 MB.');
-  const {bucket,owner}=await storage();
+  const {bucket,owner}=await storage(true);
   let result=await bucket.upload(name,blob,{upsert:false,contentType:'text/plain'});
   if(result.error&&(/duplicate|already exists/i.test(result.error.message)||String(result.error.statusCode)==='409')){
    if(!confirm('Sostituire la scheda online «'+name+'»?')){report('Salvataggio annullato.');return;}
@@ -171,7 +179,7 @@
    if(!name){report('Seleziona una scheda da eliminare.');return;}
    if(!navigator.onLine){report('Connettiti a Internet per eliminare la scheda.');return;}
    if(!confirm('Eliminare definitivamente la scheda «'+name+'»?'))return;
-   const {bucket,owner}=await storage();
+   const {bucket,owner}=await storage(true);
    const {data,error}=await bucket.remove([name]);
    if(error)throw error;
    if(!data?.some(file=>file.name===name)){
@@ -200,5 +208,5 @@
    }
   });
  }
- refresh.click();
+ action(sync);
 })();

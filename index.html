@@ -280,7 +280,7 @@ clients:`<div class="top"><div><div class="title">Utenti</div><div class="sub">G
 <div class="card"><div class="inputrow"><input id="clientSearch" placeholder="Cerca per nome, email, telefono o tessera" oninput="filterClients()"><button class="btn" onclick="loadClients()">Aggiorna</button></div>
 <div id="clientError" class="error"></div><div id="clientCount" class="muted">Caricamento...</div><div id="clientList" style="margin-top:12px">Caricamento clienti...</div></div>`,
 workout:`<div class="top"><div><div class="title">Workout</div><div class="sub">Schede ed esercizi reali</div></div></div>
-<div class="card"><div class="inputrow"><input id="workoutSearch" placeholder="Cerca scheda o esercizio" oninput="filterWorkouts()"><select id="workoutUserFilter" style="max-width:280px" onchange="filterWorkouts()"><option value="">Tutti gli utenti</option></select><button class="btn" onclick="loadWorkouts()">Aggiorna</button>${canEditWorkout()?`<button class="btn" onclick="openCreateWorkoutPlan()">+ Nuova scheda</button><button class="btn secondary" onclick="openExerciseMediaLibrary()">Libreria immagini esercizi</button><button class="btn secondary" onclick="openMuscleDistrictLibrary()">Distretti muscolari</button>`:' '}</div>
+<div class="card"><div class="inputrow"><input id="workoutSearch" placeholder="Cerca scheda o esercizio" oninput="filterWorkouts()"><select id="workoutUserFilter" style="max-width:280px" onchange="filterWorkouts()"><option value="">Tutti gli utenti</option></select><button class="btn" onclick="loadWorkouts()">Aggiorna</button>${canEditWorkout()?`<button class="btn" onclick="openCreateWorkoutPlan()">+ Nuova scheda</button>`:' '}</div>
 <div class="muted" style="margin:4px 0 14px">Ogni scheda viene collegata al cliente tramite <b>user_id</b> di Supabase.</div><div id="workoutError" class="error"></div><div id="workoutCount" class="muted">Caricamento...</div><div id="workoutList" style="margin-top:12px">Caricamento schede...</div></div>`,
 nutrition:`<div class="top"><div><div class="title">Nutrizione</div><div class="sub">Consigli alimentari, alimenti e valori nutrizionali</div></div></div>
 <div class="card nutritionToolbar"><div class="inputrow"><div id="nutritionSearchWrap" style="flex:1"><input id="nutritionSearch" placeholder="Cerca consigli, descrizione o cliente" oninput="filterNutrition()"></div><button class="btn secondary" onclick="loadNutrition()">Aggiorna</button></div><div class="rowactions" id="nutritionAdminActions"><button class="btn" onclick="openCreateNutritionPlan()">+ Nuovi consigli</button><button class="btn" onclick="openNutritionImport()">Importa consigli ChatGPT</button><button class="btn secondary" onclick="downloadNutritionTemplate()">Scarica modello</button><button class="btn secondary" onclick="toggleNutritionFoods()">Catalogo alimenti</button><button class="btn secondary" onclick="toggleNutritionSupplementCatalog()">Catalogo integratori</button></div></div>
@@ -636,6 +636,19 @@ async function sendAdminNotification(){
   const b=document.getElementById('notifBody');if(b)b.value='';await loadNotifications();
  }catch(e){if(err){err.textContent='Invio non riuscito: '+e.message;err.style.display='block'}}
 }
+const txtExerciseTool=new URLSearchParams(location.search).get('txt-tool');
+const hasTxtExerciseTool=['immagini','distretti','esercizi'].includes(txtExerciseTool);
+async function openTxtExerciseTool(){
+ if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+ if(!currentUser?.id)return;
+ if(!profile||(txtExerciseTool==='esercizi'?!isSuperuserRole():!canEditWorkout())){
+  openModal('<div class="modalhead"><h2>Accesso riservato</h2><button class="close" type="button" onclick="closeModal()">Chiudi</button></div><p>Il tuo account non ha accesso a questo strumento.</p>');
+  return;
+ }
+ if(txtExerciseTool==='immagini')return openExerciseMediaLibrary();
+ if(txtExerciseTool==='distretti')return openMuscleDistrictLibrary();
+ if(txtExerciseTool==='esercizi')return openExerciseLibraryAdmin();
+}
 async function loadProfile(){
  const r=await db.from('profiles').select('*').eq('id',currentUser.id).maybeSingle();
  if(!r.error) profile=r.data;
@@ -647,6 +660,7 @@ async function loadProfile(){
  show('dashboard',document.querySelector('.nav button'));
  // Controllo indipendente: non dipende dal caricamento delle altre sezioni della dashboard.
  setTimeout(()=>refreshClientExpiryAlerts(true),50);
+ if(hasTxtExerciseTool)await openTxtExerciseTool();
 }
 function show(v,el){
  if((v==='superuser'||v==='anagrafica'||v==='activeSubscriptions'||v==='inactiveSubscriptions'||v==='slotAdmin'||v==='notifications'||v==='subscriptionPrices'||v==='courseCatalog'||v==='accounting')&&!isSuperuserRole()) return;
@@ -676,7 +690,7 @@ function show(v,el){
  if(v==='notifications'){loadNotifications();notifRecipientUsers=[];notifSelectedRecipientIds.clear();}
  if(v==='myNotifications') loadMyNotifications();
  if(v==='qrcodes') loadQrCodes();
- if(v==='workout'){if(isSuperuserRole()){const button=document.createElement('button');button.type='button';button.className='btn';button.textContent='Gestione esercizi';button.onclick=openExerciseLibraryAdmin;content.querySelector('#workoutSearch').parentElement.append(button);}loadWorkouts();}
+ if(v==='workout')loadWorkouts();
  if(v==='nutrition'){loadNutrition();if(isClientRole())loadMyNutritionRequests();if(isSuperuserRole())loadNutritionRequests();}
  if(v==='booking') loadBookings();
  if(v==='priceList') loadClientPriceList();
@@ -4568,6 +4582,7 @@ db.auth.onAuthStateChange((event, session)=>{
  }
  const {data}=await db.auth.getSession();
  if(data.session){currentUser=data.session.user;document.getElementById('welcome').style.display='none';document.getElementById('login').style.display='none';document.getElementById('passwordRecovery').style.display='none';document.getElementById('app').classList.remove('hide');await loadProfile()}
+ else if(hasTxtExerciseTool)openLogin();
 })();;
 </script><div id="pwaInstall" style="display:none;position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;background:#171a20;border:1px solid #2a2f38;border-radius:14px;padding:14px;box-shadow:0 12px 35px rgba(0,0,0,.45);color:#fff"><div style="font-weight:800;margin-bottom:5px">Installa KLEOSFIT come app</div><div style="font-size:12px;color:#9299a5;margin-bottom:10px">Aprila senza la barra del browser.</div><button id="pwaInstallBtn" style="background:#d7ff3f;border:0;border-radius:9px;padding:10px 14px;font-weight:800;cursor:pointer">INSTALLA APP</button> <button id="pwaCloseBtn" style="background:#1e222a;color:#fff;border:1px solid #2a2f38;border-radius:9px;padding:10px 14px;cursor:pointer">Chiudi</button></div><script>(function(){let deferred=null;const box=document.getElementById('pwaInstall'),btn=document.getElementById('pwaInstallBtn'),close=document.getElementById('pwaCloseBtn');const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;if('serviceWorker' in navigator)window.addEventListener('load',async()=>{try{await navigator.serviceWorker.register('/sw.js',{scope:'/'});}catch(e){}});window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone())box.style.display='block'});btn?.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(_e){}deferred=null;box.style.display='none'});close?.addEventListener('click',()=>box.style.display='none');window.addEventListener('appinstalled',()=>box.style.display='none')})();
 /* ===== SLOT STANDARD — GESTIONE RICORRENTE ===== */

@@ -758,6 +758,14 @@ document.addEventListener('visibilitychange',()=>{if(techState.running)techTick(
  .monitorTxtOpen #monitorTxtText .kleosTxtTable.txtBlocks1 col:nth-child(3){width:26%!important}
 }
 @media(orientation:portrait) and (max-width:900px){
+ .monitorTxtOpen .techHero{
+  --portrait-preview:clamp(48px,10.5vw,76px);
+  grid-template-columns:var(--portrait-preview) minmax(0,1fr) clamp(105px,calc(45vw - 165px),150px);
+ }
+ .monitorTxtOpen .techHeroImage{
+  width:var(--portrait-preview);
+  height:var(--portrait-preview);
+ }
  .monitorTxtOpen #monitorTxtText .kleosTxtTable.txtBlocks1 col:first-child{width:auto!important}
  .monitorTxtOpen #monitorTxtText .kleosTxtTable.txtBlocks1 col:nth-child(2){
   width:calc(44px * max(1,var(--sheet-zoom)))!important;
@@ -773,8 +781,8 @@ document.addEventListener('visibilitychange',()=>{if(techState.running)techTick(
  .monitorTxtOpen #monitorTxtText .txtBlocks1 tbody tr:not(.techRecoveryRow) td{padding-block:3px!important}
  .monitorTxtOpen #monitorTxtText .txtBlocks1 tbody .techRecoveryRow td{padding-block:1px!important}
  .monitorTxtOpen #monitorTxtText .txtBlocks1 .kleosTxtExerciseIdentity{gap:4px!important}
- .monitorTxtOpen #monitorTxtText .txtBlocks1 .kleosTxtExerciseThumb{
-  --portrait-thumb:calc(clamp(27px,5vw,36px) * min(1,var(--sheet-zoom)));
+ .monitorTxtOpen #monitorTxtText .kleosTxtTable .kleosTxtExerciseThumb{
+  --portrait-thumb:calc(clamp(23px,4.4vw,32px) * min(1,var(--sheet-zoom)));
   width:var(--portrait-thumb)!important;
   height:var(--portrait-thumb)!important;
   flex-basis:var(--portrait-thumb)!important;

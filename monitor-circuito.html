@@ -661,8 +661,12 @@ function techReset(){techStop();techState.index=0;techState.done=false;techState
 function arrangeTechColumns(container,rows){
  for(const [i,row] of rows.entries()){
   const cell=row.cells[0],number=document.createElement('span');
-  number.className='techExerciseNumber';number.textContent=(i+1)+'.';
-  (cell.querySelector('.kleosTxtExerciseIdentity')||cell).prepend(number);
+   const numbered=document.createElement('div');
+   numbered.className='techNumberedExercise';
+   number.className='techExerciseNumber';
+   number.textContent=String(i+1);
+   numbered.append(number,...cell.childNodes);
+   cell.replaceChildren(numbered);
  }
  if(rows.length<2)return;
  const firstRight=rows[Math.ceil(rows.length/2)],table=firstRight.closest('table');
@@ -782,7 +786,7 @@ document.addEventListener('visibilitychange',()=>{if(techState.running)techTick(
  .monitorTxtOpen #monitorTxtText .txtBlocks1 tbody .techRecoveryRow td{padding-block:1px!important}
  .monitorTxtOpen #monitorTxtText .txtBlocks1 .kleosTxtExerciseIdentity{gap:4px!important}
  .monitorTxtOpen #monitorTxtText .kleosTxtTable .kleosTxtExerciseThumb{
-  --portrait-thumb:calc(clamp(23px,4.4vw,32px) * min(1,var(--sheet-zoom)));
+  --portrait-thumb:calc(clamp(25px,4.7vw,34px) * min(1,var(--sheet-zoom)));
   width:var(--portrait-thumb)!important;
   height:var(--portrait-thumb)!important;
   flex-basis:var(--portrait-thumb)!important;
@@ -799,8 +803,27 @@ document.addEventListener('visibilitychange',()=>{if(techState.running)techTick(
  align-items:start;
 }
 .techExerciseColumn{min-width:0}
-.techExerciseNumber{display:inline-block;min-width:2ch;margin-inline-end:.4em;color:#a6ff00;font-variant-numeric:tabular-nums;white-space:nowrap}
-.kleosTxtExerciseIdentity>.techExerciseNumber{margin-inline-end:0;flex-shrink:0}
+.techNumberedExercise{
+ display:grid;
+ grid-template-columns:max-content minmax(0,1fr);
+ align-items:center;
+ gap:4px;
+}
+.techExerciseNumber{
+ display:grid;
+ place-items:center;
+ min-width:3ch;
+ min-height:20px;
+ padding:2px 3px;
+ border:1px solid #495d35;
+ border-radius:4px;
+ background:#1b2818;
+ color:#a6ff00;
+ font-size:clamp(10px,calc(10px * var(--sheet-zoom)),14px);
+ font-variant-numeric:tabular-nums;
+ line-height:1;
+ white-space:nowrap;
+}
  @media(min-width:901px){.techExerciseColumns[data-blocks="1"]{--exercise-columns:2}}
  @media(min-width:1250px){.techExerciseColumns[data-blocks="2"]{--exercise-columns:2}}
  @media(min-width:1550px){.techExerciseColumns[data-blocks="3"]{--exercise-columns:2}}

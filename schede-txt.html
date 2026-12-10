@@ -12,8 +12,9 @@
 .replacement-photo{grid-column:2;grid-row:1/span 2;justify-self:start;margin:.5rem 0}
 .replacement-photo figcaption{font-size:.875rem;margin-bottom:.4rem}
 .replacement-photo .kleosTxtExerciseThumb{
- width:clamp(96px,18vw,152px);
- height:clamp(96px,18vw,152px);
+ width:clamp(150px,30vw,288px);
+ height:clamp(150px,30vw,288px);
+ object-fit:contain;
 }
 @media(max-width:720px){
  .replacement-fields{grid-template-columns:minmax(0,1fr)}
@@ -128,7 +129,7 @@ function kleosFormatTxtView(container,text){
   <button type="button" data-remove-exercise disabled>Elimina esercizio</button>
  </div>
  <figure class="replacement-photo" data-row-photo hidden>
-  <figcaption>Foto nella scheda</figcaption>
+  <figcaption></figcaption>
   <div data-row-photo-image></div>
  </figure>
  <div class="replacement-library">
@@ -638,23 +639,53 @@ function installSheetReplacement(){
  const notice=panel.querySelector('[role="status"]'),apply=panel.querySelector('[data-apply]');
  const imageOnly=panel.querySelector('[data-image-only]'),remove=panel.querySelector('[data-remove-exercise]');
  const rowPhoto=panel.querySelector('[data-row-photo]'),rowPhotoImage=rowPhoto.querySelector('[data-row-photo-image]');
+ const rowPhotoCaption=rowPhoto.querySelector('figcaption');
  const fallback=Object.keys(APK_EXERCISE_ASSETS).map((key,i)=>({name:key[0].toUpperCase()+key.slice(1),id:'fallback-'+i}));
  let snapshot,request,chosen,loading,mode,version=0,sourceNote='';
- function renderRowPhoto(){
-  const entry=row.selectedIndex>=0&&editor.value===snapshot&&readRequest===request
-   ?editableSheetRow(snapshot.split('\n')[Number(row.value)]):null;
-  const image=entry?kleosTxtImageNode(txtImageData,entry[2].trim()):null;
+ let pendingPhoto=null,rowPhotoRequest=0;
+ function readReplacementPhoto(file){
+  if(pendingPhoto?.file!==file)pendingPhoto={file,result:sheetLocalPhoto(file)};
+  return pendingPhoto.result;
+ }
+ function displayRowPhoto(image,caption,onError){
   rowPhotoImage.replaceChildren();
   rowPhoto.hidden=!image;
   if(!image)return;
+  rowPhotoCaption.textContent=caption;
   if(image.tagName==='IMG'){
    image.loading='eager';
    image.onerror=()=>{
     if(image.parentNode!==rowPhotoImage)return;
     image.remove();rowPhoto.hidden=true;
+    onError?.();
    };
   }
   rowPhotoImage.append(image);
+ }
+ async function renderRowPhoto(){
+  const current=++rowPhotoRequest;
+  const isCurrent=()=>current===rowPhotoRequest&&!panel.hidden&&editor.value===snapshot&&readRequest===request;
+  const entry=row.selectedIndex>=0&&isCurrent()?editableSheetRow(snapshot.split('\n')[Number(row.value)]):null;
+  const name=entry?.[2].trim();
+  const savedPhoto=()=>displayRowPhoto(name?kleosTxtImageNode(txtImageData,name):null,'Foto nella scheda');
+  savedPhoto();
+  const file=photo.files[0];
+  if(!file||!name)return;
+  const showError=text=>{
+   if(!isCurrent())return;
+   savedPhoto();
+   notice.textContent=text;
+  };
+  try{
+   const src=await readReplacementPhoto(file);
+   if(!isCurrent())return;
+   const image=document.createElement('img');
+   image.className='kleosTxtExerciseThumb';
+   image.alt='Nuova foto di '+name;
+   displayRowPhoto(image,'Nuova foto · da applicare',()=>showError('Impossibile visualizzare la nuova foto.'));
+   image.src=src;
+   notice.textContent='Foto pronta. Premi «Cambia solo immagine» per applicarla.';
+  }catch(error){showError(error.message||String(error));}
  }
  function selectExercise(exercise){
   const index=[...library.options].findIndex(option=>option.value===String(exercise.id));
@@ -693,8 +724,8 @@ function installSheetReplacement(){
   panel.querySelector('[data-row]').hidden=mode==='new';
   imageOnly.hidden=mode==='new';
   apply.textContent=mode==='new'?'Usa nel nuovo inserimento':'Applica sostituzione';
-  apply.disabled=false;imageOnly.disabled=false;
-  row.replaceChildren();search.value='';manual.value='';photo.value='';
+  apply.disabled=false;imageOnly.disabled=false;photo.disabled=false;
+  row.replaceChildren();search.value='';manual.value='';photo.value='';pendingPhoto=null;
   if(mode==='edit'){
    snapshot.split('\n').forEach((line,i)=>{
     const entry=editableSheetRow(line);
@@ -735,9 +766,9 @@ function installSheetReplacement(){
    notice.textContent='Questo esercizio non ha una foto nella libreria. Scegli una foto dal dispositivo o modifica il nome a mano.';return;
   }
   if(onlyImage&&!file&&!url){notice.textContent='Scegli una foto dal dispositivo o un’immagine dalla libreria.';return;}
-  apply.disabled=true;imageOnly.disabled=true;remove.disabled=true;
+  apply.disabled=true;imageOnly.disabled=true;remove.disabled=true;photo.disabled=true;
   try{
-   const image=file?await sheetLocalPhoto(file):url;
+   const image=file?await readReplacementPhoto(file):url;
    if(current!==version)return;
    const next=JSON.parse(JSON.stringify(previousData));
    if(image){notice.textContent='Caricamento immagine…';await embedSheetReplacement(next,{name,url:image},{allowLink:!file});}
@@ -754,7 +785,7 @@ function installSheetReplacement(){
    message(result+(linked?' La foto viene caricata online.':'')+' Premi «Salva su Supabase».');
    open.focus();
   }catch(error){notice.textContent='Modifica non applicata. '+error.message+(file?'':' Puoi scegliere una foto dal dispositivo.');}
-  finally{if(current===version){apply.disabled=false;imageOnly.disabled=false;remove.disabled=!row.options.length;}}
+  finally{if(current===version){apply.disabled=false;imageOnly.disabled=false;remove.disabled=!row.options.length;photo.disabled=false;}}
  }
  remove.onclick=()=>{
   if(remove.disabled||row.selectedIndex<0)return;
@@ -783,6 +814,10 @@ function installSheetReplacement(){
  };
  open.onclick=show;
  row.onchange=renderRowPhoto;
+ photo.onchange=()=>{
+  if(!photo.files.length&&pendingPhoto){pendingPhoto=null;notice.textContent='';}
+  return renderRowPhoto();
+ };
  search.oninput=renderResults;
  panel.querySelector('[data-close]').onclick=()=>{++version;panel.hidden=true;open.focus();};
  apply.onclick=()=>commit(false);

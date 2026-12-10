@@ -250,7 +250,21 @@
 
     
 
-    <section id="monitorTxtPane" class="monitorTxtPane" aria-label="Visualizzatore TXT"><div class="monitorTxtTools"><button type="button" class="secondary" aria-label="Riduci carattere" onclick="resizeMonitorTxt(-2)">A−</button><button type="button" class="secondary" aria-label="Ingrandisci carattere" onclick="resizeMonitorTxt(2)">A+</button></div><div data-txt-cloud class="txtCloud"><label for="cloudTxtSelect">Schede TXT</label><select id="cloudTxtSelect"><option value="">Scegli scheda online</option></select><button type="button" data-cloud-refresh>Aggiorna</button><small role="status" aria-live="polite"></small></div><div id="monitorTxtName" class="monitorTxtName"></div><div id="monitorTxtMessage" class="monitorTxtMessage" role="status" aria-live="polite">Scegli una scheda dal menu.</div><pre id="monitorTxtText" class="monitorTxtText" tabindex="0" aria-label="Contenuto file TXT"></pre></section>
+    <section id="monitorTxtPane" class="monitorTxtPane" aria-label="Visualizzatore TXT">
+      <div data-txt-cloud class="txtCloud">
+        <select id="cloudTxtSelect" aria-label="Schede TXT">
+          <option value="">Scegli scheda TXT</option>
+        </select>
+        <button type="button" data-cloud-refresh>Aggiorna</button>
+        <div class="monitorTxtTools">
+          <button type="button" class="secondary" aria-label="Riduci carattere" onclick="resizeMonitorTxt(-2)">A−</button>
+          <button type="button" class="secondary" aria-label="Ingrandisci carattere" onclick="resizeMonitorTxt(2)">A+</button>
+        </div>
+        <small role="status" aria-live="polite"></small>
+      </div>
+      <div id="monitorTxtMessage" class="monitorTxtMessage" role="status" aria-live="polite"></div>
+      <pre id="monitorTxtText" class="monitorTxtText" tabindex="0" aria-label="Contenuto file TXT"></pre>
+    </section>
 <footer id="monitorControls">
 <button class="secondary" type="button" onclick="window.open('schede-txt.html','_blank','noopener')">Crea Circuito</button>
 
@@ -336,7 +350,7 @@ async function loadMonitorTxt(input){
  message.textContent='Lettura file…';
  try{const text=decodeMonitorTxt(await file.arrayBuffer()).replace(/^\uFEFF/,'');if(request!==monitorTxtRequest)return;
  kleosFormatTxtView(document.getElementById('monitorTxtText'),text);document.getElementById('monitorTxtText').scrollTop=0;
- document.getElementById('monitorTxtName').textContent=file.name+' · '+(file.size/1024).toFixed(1)+' KB';message.textContent=text?'':'Il file è vuoto.';
+ document.getElementById('cloudTxtSelect').title=file.name+' · '+(file.size/1024).toFixed(1)+' KB';message.textContent=text?'':'Il file è vuoto.';
  }catch(error){if(request===monitorTxtRequest){message.textContent='Impossibile leggere il file: '+(error.message||error);message.classList.add('error');}}
  finally{input.value='';}
 }
@@ -780,7 +794,44 @@ document.addEventListener('visibilitychange',()=>{if(techState.running)techTick(
 #monitorControls button.danger{background:#d52a37!important;color:#fff!important;border-color:#d52a37!important}
 #monitorControls :is(button,select):focus-visible{outline:2px solid #fff;outline-offset:2px}
 </style>
-<style>.txtCloud{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-block:4px}.txtCloud label{font-weight:700}.txtCloud select{min-width:12rem;max-width:100%;padding:7px;background:#121913;color:#eef4eb;border:1px solid #50633b;border-radius:7px}.txtCloud small{color:#ccd6c8}.txtCloud button{min-height:34px}</style>
+<style>
+#monitorTxtPane .txtCloud{
+ display:grid;
+ grid-template-columns:minmax(0,1fr) auto auto;
+ column-gap:6px;
+ align-items:center;
+}
+#monitorTxtPane .txtCloud :is(select,button){
+ height:36px;
+ min-height:36px!important;
+}
+#cloudTxtSelect{
+ grid-column:1;
+ width:100%;
+ min-width:0;
+ max-width:none;
+ padding:4px 7px;
+ background:#121913;
+ color:#eef4eb;
+ border:1px solid #50633b;
+ border-radius:7px;
+ font-size:12px;
+ text-overflow:ellipsis;
+}
+#monitorTxtPane [data-cloud-refresh]{
+ min-width:0;
+ padding:4px 8px;
+ font-size:11px;
+}
+#monitorTxtPane .monitorTxtTools{gap:4px!important}
+#monitorTxtPane .monitorTxtTools button{min-width:32px!important}
+#monitorTxtPane .txtCloud :is(small,.txtCloudLogin){grid-column:1/-1}
+#monitorTxtPane .txtCloud small{
+ color:#ccd6c8;
+ font-size:11px;
+ overflow-wrap:anywhere;
+}
+#monitorTxtPane .txtCloud small:not(:empty){margin-top:4px}
+.txtCloud .txtCloudLogin{color:#a6ff00;font-weight:700;text-underline-offset:.15em}
+</style>
 <script src="schede-txt-cloud.js"></script>
-
-<style>.txtCloud .txtCloudLogin{color:#a6ff00;font-weight:700;text-underline-offset:.15em}</style>

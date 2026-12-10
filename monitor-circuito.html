@@ -733,6 +733,18 @@ document.addEventListener('visibilitychange',()=>{if(techState.running)techTick(
 @media(min-width:901px){.techExerciseColumns[data-blocks="1"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1250px){.techExerciseColumns[data-blocks="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1550px){.techExerciseColumns[data-blocks="3"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(orientation:portrait) and (min-width:540px) and (min-height:900px){
+  .techExerciseColumns{grid-template-columns:repeat(2,minmax(0,1fr))}
+ }
+ @media(orientation:portrait) and (min-width:540px) and (max-width:1080px) and (min-height:900px){
+  .monitorTxtOpen #monitorTxtText .techExerciseColumns:is([data-blocks="2"],[data-blocks="3"]) .kleosTxtTable :is(th,td){
+   padding-inline:2px!important;
+   letter-spacing:normal;
+  }
+  .monitorTxtOpen #monitorTxtText .techExerciseColumns:is([data-blocks="2"],[data-blocks="3"]) .kleosTxtExerciseIdentity{
+   flex-wrap:wrap!important;
+  }
+ }
 </style>
 
 <style>

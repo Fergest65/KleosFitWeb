@@ -4,6 +4,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kleos · Crea scheda TXT</title>
 <style>
+.replacement-row:not([hidden]){display:flex;align-items:end;gap:.5rem;flex-wrap:wrap;margin:.5rem 0}
+.replacement-panel .replacement-row label{flex:1 1 17rem;max-width:32rem;margin:0}
+.replacement-row [data-remove-exercise]{color:#ffb6b6;border-color:#884747}
+</style>
+<style>
 :root{color-scheme:dark;--bg:#050707;--panel:#111417;--line:#2a3035;--lime:#a6ff00;--text:#f5f7fa;--muted:#a4adb6}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}header{display:flex;gap:16px;justify-content:space-between;align-items:center;padding:20px 26px;border-bottom:1px solid var(--line)}.brand{color:var(--lime);font-weight:900;letter-spacing:2px}h1{font-size:27px;margin:0 0 8px}p{line-height:1.5}.muted{color:var(--muted);font-size:14px}.page{max-width:1600px;margin:auto;padding:24px}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0}.toolbar label{margin:0;display:inline-flex;align-items:center;cursor:pointer}.btn,button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:9px;padding:11px 15px;cursor:pointer;font-weight:700;text-decoration:none;min-height:44px}.primary{background:var(--lime);color:#071006;border-color:var(--lime)}button:hover,.btn:hover{filter:brightness(1.13)}button:focus-visible,.btn:focus-visible,input:focus,textarea:focus{outline:2px solid var(--lime);outline-offset:2px}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:18px;min-width:0}.card h2{font-size:17px;margin:0 0 14px}.field{display:block;font-size:13px;color:var(--muted);margin-bottom:8px}input,textarea{background:#070a0c;color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit;padding:12px;width:100%}.filename{max-width:360px}.formatTools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.formatTools button{font-size:13px;padding:8px 12px}textarea{resize:vertical;min-height:520px;line-height:1.6;font-family:Consolas,monospace;font-size:15px;tab-size:4}.preview{min-height:520px;background:#030605;border:1px solid var(--line);border-radius:8px;padding:24px;overflow-wrap:anywhere;font-size:20px;line-height:1.5}.preview h1{font-size:1.75em;color:var(--lime);line-height:1.12;white-space:pre-wrap;padding-bottom:16px;border-bottom:1px solid var(--line);margin:0 0 22px}.preview h2{font-size:1.25em;color:var(--lime);margin:25px 0 8px;white-space:pre-wrap}.preview h3{font-size:1.1em;color:var(--lime);margin:18px 0 7px;white-space:pre-wrap}.preview p{margin:5px 0;white-space:pre-wrap}.preview .gap{height:12px}.preview .empty{color:var(--muted);font-size:16px}.previewHead{display:flex;justify-content:space-between;align-items:center;gap:10px}.previewHead button{min-width:44px;padding:8px}.status{min-height:24px;color:var(--lime);font-size:14px;margin:12px 0}.error{color:#ff8a8a}.help{margin:10px 0 0;font-size:13px;line-height:1.6;color:var(--muted)}.hidden{display:none}.footerNote{margin-top:18px;color:var(--muted);font-size:13px}@media(max-width:850px){.layout{grid-template-columns:1fr}.page{padding:16px}header{padding:16px;flex-wrap:wrap}textarea{min-height:360px}.preview{min-height:300px;padding:18px}.filename{max-width:none}.toolbar>*{flex-grow:1}}
 </style>
 <style>
@@ -104,8 +109,11 @@ function kleosFormatTxtView(container,text){
 </div>
 <label class="field" for="filename">Nome del file</label><input class="filename" id="filename" value="scheda-allenamento.txt" autocomplete="off">
 <div id="status" class="status" role="status" aria-live="polite">Pronto: crea una scheda oppure carica l’esempio.</div>
-<section id="replacePanel" class="card replacement-panel" hidden aria-label="Sostituzione esercizio">
-<label data-row>Riga da modificare<select></select></label>
+<section id="replacePanel" class="card replacement-panel" hidden aria-label="Modifica esercizio">
+<div data-row class="replacement-row">
+ <label>Riga da modificare<select></select></label>
+ <button type="button" data-remove-exercise disabled>Elimina esercizio</button>
+</div>
 <label>Cerca nella libreria<input type="search" placeholder="Nome, muscolo o attrezzo"></label><label>Elenco esercizi<select data-library-list size="6" aria-label="Elenco esercizi"></select></label><label>Nome esercizio (anche manuale)<input data-manual type="text"></label><label>Foto dal dispositivo (PNG, JPG o WebP)<input data-photo type="file" accept="image/png,image/jpeg,image/webp"></label>
 <p role="status" aria-live="polite"></p><div data-results class="replacement-results"></div>
 <div class="toolbar"><button type="button" class="primary" data-apply disabled>Applica sostituzione</button><button type="button" data-image-only>Cambia solo immagine</button><button type="button" data-close>Chiudi</button></div>
@@ -509,6 +517,27 @@ function editableSheetRow(line){
  }
  return line.match(/^(\s*)([^:]+?)(\s*:\s*[1-9]\d*\s*seri[ea]\s*[x×]\s*.+)$/i);
 }
+function withoutSheetExercise(lines,index){
+ const next=lines.findIndex((line,i)=>i>index&&editableSheetRow(line));
+ const end=next===-1?lines.length:next;
+ const removed=new Set([index]);
+ for(let i=index+1;i<end;i++){
+  const line=lines[i];
+  if(/^\s*recupero\s+esercizio\s*:/i.test(line)){removed.add(i);continue;}
+  if(next===-1||line.includes('|')||/\btra\s+(?:(?:i|le)\s+)?(?:serie|giri)\b/i.test(line))continue;
+  const legacy=line.match(/^\s*(?:#{1,6}\s+)?recupero\b\s*(.*)$/i);
+  if(!legacy&&!/^\s*\d.*\btra\s+(?:i\s+)?esercizi\s*\.?\s*$/i.test(line))continue;
+  let description=(legacy?.[1]??line).trim(),durationLine=i;
+  if(/^[:=–-]?$/.test(description)){
+   durationLine=lines.findIndex((value,at)=>at>i&&at<end&&value.trim());
+   if(durationLine===-1)continue;
+   description=lines[durationLine].trim();
+  }
+  if(techRecovery(description.replace(/\btra\s+(?:i\s+)?esercizi\b/i,''))===null)continue;
+  removed.add(i);removed.add(durationLine);
+ }
+ return lines.filter((_,i)=>!removed.has(i));
+}
 /* Riduce automaticamente le immagini incorporate quando la scheda si avvicina al limite TXT. */
 async function compressSheetImagesToFit(data,text,maxBytes=9.25*1024*1024){
  const size=()=>new Blob([String(text||''),JSON.stringify(data)]).size;
@@ -584,7 +613,7 @@ function installSheetReplacement(){
  const library=panel.querySelector('[data-library-list]'),list=panel.querySelector('[data-results]');
  const manual=panel.querySelector('[data-manual]'),photo=panel.querySelector('[data-photo]');
  const notice=panel.querySelector('[role="status"]'),apply=panel.querySelector('[data-apply]');
- const imageOnly=panel.querySelector('[data-image-only]');
+ const imageOnly=panel.querySelector('[data-image-only]'),remove=panel.querySelector('[data-remove-exercise]');
  const fallback=Object.keys(APK_EXERCISE_ASSETS).map((key,i)=>({name:key[0].toUpperCase()+key.slice(1),id:'fallback-'+i}));
  let snapshot,request,chosen,loading,mode,version=0,sourceNote='';
  function selectExercise(exercise){
@@ -633,6 +662,7 @@ function installSheetReplacement(){
    });
    if(!row.options.length){panel.hidden=true;message('Apri una scheda con almeno un esercizio riconoscibile, ad esempio «Squat | 3 | 10».',true);return;}
   }
+  remove.disabled=!row.options.length;
   panel.hidden=false;renderResults();search.focus();
   try{
    if(!window.supabase)throw Error();
@@ -665,7 +695,7 @@ function installSheetReplacement(){
    notice.textContent='Questo esercizio non ha una foto nella libreria. Scegli una foto dal dispositivo o modifica il nome a mano.';return;
   }
   if(onlyImage&&!file&&!url){notice.textContent='Scegli una foto dal dispositivo o un’immagine dalla libreria.';return;}
-  apply.disabled=true;imageOnly.disabled=true;
+  apply.disabled=true;imageOnly.disabled=true;remove.disabled=true;
   try{
    const image=file?await sheetLocalPhoto(file):url;
    if(current!==version)return;
@@ -684,8 +714,33 @@ function installSheetReplacement(){
    message(result+(linked?' La foto viene caricata online.':'')+' Premi «Salva su Supabase».');
    open.focus();
   }catch(error){notice.textContent='Modifica non applicata. '+error.message+(file?'':' Puoi scegliere una foto dal dispositivo.');}
-  finally{if(current===version){apply.disabled=false;imageOnly.disabled=false;}}
+  finally{if(current===version){apply.disabled=false;imageOnly.disabled=false;remove.disabled=!row.options.length;}}
  }
+ remove.onclick=()=>{
+  if(remove.disabled||row.selectedIndex<0)return;
+  if(editor.value!==snapshot||readRequest!==request){
+   notice.textContent='La scheda è cambiata. Apri di nuovo «Modifica esercizio».';
+   return;
+  }
+  const index=Number(row.value),lines=snapshot.split('\n'),entry=editableSheetRow(lines[index]);
+  if(!entry)return;
+  const name=entry[2].trim(),key=kleosTxtImageKey(name);
+  const remaining=withoutSheetExercise(lines,index);
+  if(Object.hasOwn(txtImageData.exercises,key)&&!remaining.some(line=>{
+   const row=editableSheetRow(line);
+   return row&&kleosTxtImageKey(row[2])===key;
+  })){
+   const asset=txtImageData.exercises[key]?.asset;
+   delete txtImageData.exercises[key];
+   if(asset&&!Object.values(txtImageData.exercises).some(item=>item?.asset===asset))delete txtImageData.assets[asset];
+  }
+ ++version;
+  editor.value=remaining.join('\n');
+  panel.hidden=true;
+  edited();
+  message('«'+name+'» eliminato dalla scheda. Premi «Salva su Supabase».');
+  open.focus();
+ };
  open.onclick=show;
  search.oninput=renderResults;
  panel.querySelector('[data-close]').onclick=()=>{++version;panel.hidden=true;open.focus();};

@@ -748,6 +748,18 @@ document.addEventListener('visibilitychange',()=>{if(techState.running)techTick(
 </style>
 
 <style>
+#monitorControls{
+ display:grid!important;
+ grid-template-columns:minmax(min-content,1.4fr) repeat(5,minmax(min-content,1fr)) minmax(min-content,1.6fr);
+ align-items:stretch;
+}
+#monitorControls button{
+ min-width:0!important;
+ height:auto;
+ padding-inline:clamp(2px,.65vw,12px)!important;
+ font-size:clamp(9px,1.8vw,11px)!important;
+ white-space:normal;
+}
 #monitorControls button,#monitorControls select{background:#a6ff00!important;color:#141b08!important;border-color:#a6ff00!important}
 #monitorControls button.danger{background:#d52a37!important;color:#fff!important;border-color:#d52a37!important}
 #monitorControls :is(button,select):focus-visible{outline:2px solid #fff;outline-offset:2px}

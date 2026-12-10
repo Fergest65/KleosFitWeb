@@ -456,7 +456,7 @@ function fitSheet(el){
  if(monitorTxtZoom===1){for(let i=0;i<12&&inner.scrollHeight>el.clientHeight-12;i++){size*=0.9;el.style.setProperty('--sheet-zoom',String(size));}}
 }
 function resizeMonitorTxt(delta){
- monitorTxtZoom=Math.min(2.5,Math.max(0.5,Math.round((monitorTxtZoom+(delta>0?0.15:-0.15))*100)/100));
+ monitorTxtZoom=Math.min(4,Math.max(0.5,monitorTxtZoom+Math.sign(delta)*0.25));
  fitSheet(document.getElementById('monitorTxtText'));
 }
 const compactTarget=document.getElementById('monitorTxtText');
@@ -721,7 +721,11 @@ function techLoad(text){
  techPaint();
 }
 kleosFormatTxtView=function(el,text){renderTxtSheet(el,text);if(el.id==='monitorTxtText'){techLoad(text);}};
-fitSheet=function(el){if(!el)return;el.style.setProperty('--sheet-zoom',String(monitorTxtZoom));el.style.overflowX='hidden';el.style.overflowY='auto';};
+fitSheet=function(el){
+ if(!el)return;
+ el.style.setProperty('--sheet-zoom',String(monitorTxtZoom));
+ el.classList.toggle('txtLargeZoom',monitorTxtZoom>2.5);
+};
 document.addEventListener('visibilitychange',()=>{if(techState.running)techTick();});
 
 
@@ -756,15 +760,35 @@ document.addEventListener('visibilitychange',()=>{if(techState.running)techTick(
 </style>
 
 <style>
-.techExerciseColumns{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start}
+.techExerciseColumns{
+ --exercise-columns:1;
+ display:grid;
+ grid-template-columns:repeat(var(--exercise-columns),minmax(0,1fr));
+ gap:8px;
+ align-items:start;
+}
 .techExerciseColumn{min-width:0}
 .techExerciseNumber{display:inline-block;min-width:2ch;margin-inline-end:.4em;color:#a6ff00;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kleosTxtExerciseIdentity>.techExerciseNumber{margin-inline-end:0;flex-shrink:0}
-@media(min-width:901px){.techExerciseColumns[data-blocks="1"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:1250px){.techExerciseColumns[data-blocks="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:1550px){.techExerciseColumns[data-blocks="3"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(min-width:901px){.techExerciseColumns[data-blocks="1"]{--exercise-columns:2}}
+ @media(min-width:1250px){.techExerciseColumns[data-blocks="2"]{--exercise-columns:2}}
+ @media(min-width:1550px){.techExerciseColumns[data-blocks="3"]{--exercise-columns:2}}
  @media(orientation:portrait) and (min-width:540px) and (min-height:900px){
-  .techExerciseColumns{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .techExerciseColumns{--exercise-columns:2}
+ }
+ #monitorTxtText.txtLargeZoom{overflow-x:auto!important;touch-action:pan-x pan-y}
+ #monitorTxtText.txtLargeZoom .kleosTxtTable th{font-size:calc(11px * var(--sheet-zoom))!important}
+ #monitorTxtText.txtLargeZoom :is(.techExerciseColumns,.kleosTxtTableWrap){
+  --zoom-table-width:190px;
+ }
+ #monitorTxtText.txtLargeZoom :is(.techExerciseColumns[data-blocks="2"],.kleosTxtTableWrap:has(.txtBlocks2)){
+  --zoom-table-width:260px;
+ }
+ #monitorTxtText.txtLargeZoom :is(.techExerciseColumns[data-blocks="3"],.kleosTxtTableWrap:has(.txtBlocks3)){
+  --zoom-table-width:330px;
+ }
+ #monitorTxtText.txtLargeZoom > :is(.techExerciseColumns,.kleosTxtTableWrap){
+  min-width:calc(var(--zoom-table-width) * var(--sheet-zoom) * var(--exercise-columns,1));
  }
  @media(orientation:portrait) and (min-width:540px) and (max-width:1080px) and (min-height:900px){
   .monitorTxtOpen #monitorTxtText .techExerciseColumns:is([data-blocks="2"],[data-blocks="3"]) .kleosTxtTable :is(th,td){

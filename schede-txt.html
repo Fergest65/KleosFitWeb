@@ -4,9 +4,21 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kleos · Crea scheda TXT</title>
 <style>
+.replacement-fields{display:grid;grid-template-columns:minmax(0,40rem) auto;column-gap:1rem;align-items:start}
 .replacement-row:not([hidden]){display:flex;align-items:end;gap:.5rem;flex-wrap:wrap;margin:.5rem 0}
 .replacement-panel .replacement-row label{flex:1 1 17rem;max-width:32rem;margin:0}
 .replacement-row [data-remove-exercise]{color:#ffb6b6;border-color:#884747}
+.replacement-row,.replacement-library{grid-column:1}
+.replacement-photo{grid-column:2;grid-row:1/span 2;justify-self:start;margin:.5rem 0}
+.replacement-photo figcaption{font-size:.875rem;margin-bottom:.4rem}
+.replacement-photo .kleosTxtExerciseThumb{
+ width:clamp(96px,18vw,152px);
+ height:clamp(96px,18vw,152px);
+}
+@media(max-width:720px){
+ .replacement-fields{grid-template-columns:minmax(0,1fr)}
+ .replacement-photo{grid-column:1;grid-row:auto}
+}
 </style>
 <style>
 :root{color-scheme:dark;--bg:#050707;--panel:#111417;--line:#2a3035;--lime:#a6ff00;--text:#f5f7fa;--muted:#a4adb6}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}header{display:flex;gap:16px;justify-content:space-between;align-items:center;padding:20px 26px;border-bottom:1px solid var(--line)}.brand{color:var(--lime);font-weight:900;letter-spacing:2px}h1{font-size:27px;margin:0 0 8px}p{line-height:1.5}.muted{color:var(--muted);font-size:14px}.page{max-width:1600px;margin:auto;padding:24px}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0}.toolbar label{margin:0;display:inline-flex;align-items:center;cursor:pointer}.btn,button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:9px;padding:11px 15px;cursor:pointer;font-weight:700;text-decoration:none;min-height:44px}.primary{background:var(--lime);color:#071006;border-color:var(--lime)}button:hover,.btn:hover{filter:brightness(1.13)}button:focus-visible,.btn:focus-visible,input:focus,textarea:focus{outline:2px solid var(--lime);outline-offset:2px}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:18px;min-width:0}.card h2{font-size:17px;margin:0 0 14px}.field{display:block;font-size:13px;color:var(--muted);margin-bottom:8px}input,textarea{background:#070a0c;color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit;padding:12px;width:100%}.filename{max-width:360px}.formatTools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.formatTools button{font-size:13px;padding:8px 12px}textarea{resize:vertical;min-height:520px;line-height:1.6;font-family:Consolas,monospace;font-size:15px;tab-size:4}.preview{min-height:520px;background:#030605;border:1px solid var(--line);border-radius:8px;padding:24px;overflow-wrap:anywhere;font-size:20px;line-height:1.5}.preview h1{font-size:1.75em;color:var(--lime);line-height:1.12;white-space:pre-wrap;padding-bottom:16px;border-bottom:1px solid var(--line);margin:0 0 22px}.preview h2{font-size:1.25em;color:var(--lime);margin:25px 0 8px;white-space:pre-wrap}.preview h3{font-size:1.1em;color:var(--lime);margin:18px 0 7px;white-space:pre-wrap}.preview p{margin:5px 0;white-space:pre-wrap}.preview .gap{height:12px}.preview .empty{color:var(--muted);font-size:16px}.previewHead{display:flex;justify-content:space-between;align-items:center;gap:10px}.previewHead button{min-width:44px;padding:8px}.status{min-height:24px;color:var(--lime);font-size:14px;margin:12px 0}.error{color:#ff8a8a}.help{margin:10px 0 0;font-size:13px;line-height:1.6;color:var(--muted)}.hidden{display:none}.footerNote{margin-top:18px;color:var(--muted);font-size:13px}@media(max-width:850px){.layout{grid-template-columns:1fr}.page{padding:16px}header{padding:16px;flex-wrap:wrap}textarea{min-height:360px}.preview{min-height:300px;padding:18px}.filename{max-width:none}.toolbar>*{flex-grow:1}}
@@ -110,11 +122,22 @@ function kleosFormatTxtView(container,text){
 <label class="field" for="filename">Nome del file</label><input class="filename" id="filename" value="scheda-allenamento.txt" autocomplete="off">
 <div id="status" class="status" role="status" aria-live="polite">Pronto: crea una scheda oppure carica l’esempio.</div>
 <section id="replacePanel" class="card replacement-panel" hidden aria-label="Modifica esercizio">
-<div data-row class="replacement-row">
- <label>Riga da modificare<select></select></label>
- <button type="button" data-remove-exercise disabled>Elimina esercizio</button>
+<div class="replacement-fields">
+ <div data-row class="replacement-row">
+  <label>Riga da modificare<select></select></label>
+  <button type="button" data-remove-exercise disabled>Elimina esercizio</button>
+ </div>
+ <figure class="replacement-photo" data-row-photo hidden>
+  <figcaption>Foto nella scheda</figcaption>
+  <div data-row-photo-image></div>
+ </figure>
+ <div class="replacement-library">
+  <label>Cerca nella libreria<input type="search" placeholder="Nome, muscolo o attrezzo"></label>
+  <label>Elenco esercizi<select data-library-list size="6" aria-label="Elenco esercizi"></select></label>
+  <label>Nome esercizio (anche manuale)<input data-manual type="text"></label>
+  <label>Foto dal dispositivo (PNG, JPG o WebP)<input data-photo type="file" accept="image/png,image/jpeg,image/webp"></label>
+ </div>
 </div>
-<label>Cerca nella libreria<input type="search" placeholder="Nome, muscolo o attrezzo"></label><label>Elenco esercizi<select data-library-list size="6" aria-label="Elenco esercizi"></select></label><label>Nome esercizio (anche manuale)<input data-manual type="text"></label><label>Foto dal dispositivo (PNG, JPG o WebP)<input data-photo type="file" accept="image/png,image/jpeg,image/webp"></label>
 <p role="status" aria-live="polite"></p><div data-results class="replacement-results"></div>
 <div class="toolbar"><button type="button" class="primary" data-apply disabled>Applica sostituzione</button><button type="button" data-image-only>Cambia solo immagine</button><button type="button" data-close>Chiudi</button></div>
 </section><div class="layout"><section class="card"><h2>Contenuto della scheda</h2><div class="formatTools"><button data-insert="# TITOLO SCHEDA">+ Titolo</button><button data-insert="## NUOVA SEZIONE">+ Sezione</button><button type="button" id="insertExerciseRecovery">+ Recupero esercizio</button><button type="button" id="insertRoundRecovery">+ Recupero tra serie/giri</button></div><div class="txtBlockPicker"><label for="blockCount">Numero di blocchi</label><select id="blockCount"><option value="1">1 blocco — Serie e Ripetizioni / Tempo</option><option value="2">2 blocchi — Serie e Ripetizioni / Tempo per blocco</option><option value="3">3 blocchi — Serie e Ripetizioni / Tempo per blocco</option></select><p>Ogni blocco ha i propri valori. Se riduci i blocchi, i dati già inseriti nel testo restano conservati e tornano visibili selezionando nuovamente più blocchi.</p></div><div class="txtExerciseFields txtBlockFields"><div><label for="exerciseName">Esercizio</label><input id="exerciseName" placeholder="Es. Squat"><div id="inlineExerciseList" class="replacement-results" aria-label="Esercizi della libreria" hidden></div><div id="inlineExercisePreview"></div><small id="newExercisePhoto" aria-live="polite"></small></div><fieldset id="blockFields1" ><legend>Blocco 1</legend><div class="txtBlockInputs"><div><label for="blockSets1">Serie</label><input id="blockSets1" type="number" min="1" max="999" step="1" value="3"></div><div><label for="blockMode1">Modalità</label><select id="blockMode1" onchange="updateBlockWorkMode(1)"><option value="reps">Ripetizioni</option><option value="time">Tempo</option></select></div><div><label id="blockValueLabel1" for="blockReps1">Ripetizioni</label><input id="blockReps1" inputmode="text" value="15" placeholder="Es. 12 oppure 12 per gamba"></div></div></fieldset><fieldset id="blockFields2" hidden><legend>Blocco 2</legend><div class="txtBlockInputs"><div><label for="blockSets2">Serie</label><input id="blockSets2" type="number" min="1" max="999" step="1" value="3"></div><div><label for="blockMode2">Modalità</label><select id="blockMode2" onchange="updateBlockWorkMode(2)"><option value="reps">Ripetizioni</option><option value="time">Tempo</option></select></div><div><label id="blockValueLabel2" for="blockReps2">Ripetizioni</label><input id="blockReps2" inputmode="text" value="12" placeholder="Es. 12 oppure 12 per gamba"></div></div></fieldset><fieldset id="blockFields3" hidden><legend>Blocco 3</legend><div class="txtBlockInputs"><div><label for="blockSets3">Serie</label><input id="blockSets3" type="number" min="1" max="999" step="1" value="3"></div><div><label for="blockMode3">Modalità</label><select id="blockMode3" onchange="updateBlockWorkMode(3)"><option value="reps">Ripetizioni</option><option value="time">Tempo</option></select></div><div><label id="blockValueLabel3" for="blockReps3">Ripetizioni</label><input id="blockReps3" inputmode="text" value="10" placeholder="Es. 12 oppure 12 per gamba"></div></div></fieldset><button id="addExercise" class="primary addExerciseButton" type="button">Aggiungi esercizio con i blocchi</button><div id="addExerciseStatus" class="addExerciseButton" role="status" aria-live="polite"></div></div><div class="txtImageTools"><label for="exercisePhoto">Immagine dell’esercizio</label><input id="exercisePhoto" type="file" accept="image/png,image/jpeg,image/webp"><button id="attachExercisePhoto" type="button">Associa al nome esercizio</button><p>Scrivi il nome nel campo Esercizio, scegli una foto PNG, JPG o WebP e associala. La foto resta incorporata nel TXT e compare anche in Visualizza TXT. Modificando il nome nella stessa riga, la foto viene conservata.</p><p id="txtImageCount" role="status"></p></div><label for="editor" class="field">Testo modificabile</label><textarea id="editor" spellcheck="true" placeholder="# TITOLO SCHEDA&#10;&#10;## RISCALDAMENTO&#10;Scrivi qui il programma…"></textarea><p class="help">Usa <b>#</b> per il titolo e <b>##</b> per le sezioni. Usa il selettore per scegliere 1, 2 o 3 blocchi e seleziona Ripetizioni oppure Tempo per ogni blocco. La durata si inserisce in secondi. Il testo conserva ogni esercizio come <b>Nome | Serie 1 | Rip. 1 | Serie 2 | Rip. 2…</b>. Non mettere righe vuote tra gli esercizi della stessa tabella.</p></section>
@@ -614,8 +637,25 @@ function installSheetReplacement(){
  const manual=panel.querySelector('[data-manual]'),photo=panel.querySelector('[data-photo]');
  const notice=panel.querySelector('[role="status"]'),apply=panel.querySelector('[data-apply]');
  const imageOnly=panel.querySelector('[data-image-only]'),remove=panel.querySelector('[data-remove-exercise]');
+ const rowPhoto=panel.querySelector('[data-row-photo]'),rowPhotoImage=rowPhoto.querySelector('[data-row-photo-image]');
  const fallback=Object.keys(APK_EXERCISE_ASSETS).map((key,i)=>({name:key[0].toUpperCase()+key.slice(1),id:'fallback-'+i}));
  let snapshot,request,chosen,loading,mode,version=0,sourceNote='';
+ function renderRowPhoto(){
+  const entry=row.selectedIndex>=0&&editor.value===snapshot&&readRequest===request
+   ?editableSheetRow(snapshot.split('\n')[Number(row.value)]):null;
+  const image=entry?kleosTxtImageNode(txtImageData,entry[2].trim()):null;
+  rowPhotoImage.replaceChildren();
+  rowPhoto.hidden=!image;
+  if(!image)return;
+  if(image.tagName==='IMG'){
+   image.loading='eager';
+   image.onerror=()=>{
+    if(image.parentNode!==rowPhotoImage)return;
+    image.remove();rowPhoto.hidden=true;
+   };
+  }
+  rowPhotoImage.append(image);
+ }
  function selectExercise(exercise){
   const index=[...library.options].findIndex(option=>option.value===String(exercise.id));
   if(index>=0)library.selectedIndex=index;
@@ -663,7 +703,7 @@ function installSheetReplacement(){
    if(!row.options.length){panel.hidden=true;message('Apri una scheda con almeno un esercizio riconoscibile, ad esempio «Squat | 3 | 10».',true);return;}
   }
   remove.disabled=!row.options.length;
-  panel.hidden=false;renderResults();search.focus();
+  panel.hidden=false;renderRowPhoto();renderResults();search.focus();
   try{
    if(!window.supabase)throw Error();
    db??=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -742,6 +782,7 @@ function installSheetReplacement(){
   open.focus();
  };
  open.onclick=show;
+ row.onchange=renderRowPhoto;
  search.oninput=renderResults;
  panel.querySelector('[data-close]').onclick=()=>{++version;panel.hidden=true;open.focus();};
  apply.onclick=()=>commit(false);

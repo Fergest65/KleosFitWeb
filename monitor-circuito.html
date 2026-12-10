@@ -456,7 +456,7 @@ function fitSheet(el){
  if(monitorTxtZoom===1){for(let i=0;i<12&&inner.scrollHeight>el.clientHeight-12;i++){size*=0.9;el.style.setProperty('--sheet-zoom',String(size));}}
 }
 function resizeMonitorTxt(delta){
- monitorTxtZoom=Math.min(4,Math.max(0.5,monitorTxtZoom+Math.sign(delta)*0.25));
+ monitorTxtZoom=Math.min(4,Math.max(0.5,monitorTxtZoom+Math.sign(delta)*0.125));
  fitSheet(document.getElementById('monitorTxtText'));
 }
 const compactTarget=document.getElementById('monitorTxtText');

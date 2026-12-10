@@ -2,6 +2,7 @@
  const controls=document.querySelector('[data-txt-cloud]');
  const select=controls.querySelector('select'),status=controls.querySelector('[role="status"]');
  const refresh=controls.querySelector('[data-cloud-refresh]'),save=controls.querySelector('[data-cloud-save]');
+ const duplicate=controls.querySelector('[data-cloud-duplicate]');
  const login=document.createElement('a');
  login.href='./index.html';login.textContent='Accedi a Kleos';login.className='txtCloudLogin';login.hidden=true;
  controls.append(login);
@@ -118,12 +119,16 @@
  }
  async function action(work){
   if(busy)return;
-  busy=true;refresh.disabled=true;if(save)save.disabled=true;
+  busy=true;refresh.disabled=true;if(save)save.disabled=true;if(duplicate)duplicate.disabled=true;
   try{await work();}catch(error){report(error.message||String(error));}
-  finally{busy=false;refresh.disabled=false;if(save)save.disabled=!navigator.onLine||!authenticated;}
+  finally{busy=false;refresh.disabled=false;if(save)save.disabled=!navigator.onLine||!authenticated;if(duplicate)duplicate.disabled=false;}
  }
  refresh.onclick=()=>action(sync);
  let openRequest=0;
+ let copyRequest=null;
+ function cloudSheetName(value){
+  return safeTxtFilename(value).normalize('NFKD').replace(/\p{M}/gu,'').replace(/[^a-zA-Z0-9_. -]/g,'-');
+ }
  select.onchange=async()=>{
   const name=select.value,request=++openRequest;
   if(!name){selected='';return;}
@@ -143,20 +148,45 @@
    if(request===openRequest){selected=name;select.value=name;report(offline.has(name)?'Disponibile offline.':'Scheda aperta.');}
   }catch(error){if(request===openRequest){select.value=selected;report(error.message||String(error));}}
  };
+ if(duplicate)duplicate.onclick=()=>{
+  if(!editor.value.trim()){message('Apri una scheda da duplicare.',true);return;}
+  const source=cloudSheetName(filename.value).slice(0,-4);
+  const used=new Set([...available.keys(),...offline.keys()].map(name=>name.toLowerCase()));
+  let name,index=1;
+  do{
+   const suffix=index===1?'-copia':'-copia-'+index;
+   name=source.slice(0,120-suffix.length)+suffix+'.txt';
+   index++;
+  }while(used.has(name.toLowerCase()));
+  ++openRequest;
+  copyRequest=++readRequest;
+  selected='';select.value='';
+  filename.value=name;
+  dirty=true;
+  report('');
+  message('Copia pronta con le immagini. Scegli il nome e salva su Supabase.');
+  filename.focus();
+  filename.setSelectionRange(0,name.length-4);
+ };
  if(save)save.onclick=()=>action(async()=>{
   if(!editor.value.trim())throw Error('Inserisci il contenuto della scheda prima di salvare.');
-  const name=safeTxtFilename(filename.value).normalize('NFKD').replace(/\p{M}/gu,'').replace(/[^a-zA-Z0-9_. -]/g,'-');
+  const stamp=readRequest,inputName=filename.value,isCopy=copyRequest===stamp;
+  const name=cloudSheetName(inputName);
   const content=sheetTxtContent(),blob=new Blob(['\uFEFF'+content],{type:'text/plain'});
   if(blob.size>limit)throw Error('La scheda supera 10 MB.');
   const {bucket,owner}=await storage(true);
   let result=await bucket.upload(name,blob,{upsert:false,contentType:'text/plain'});
   if(result.error&&(/duplicate|already exists/i.test(result.error.message)||String(result.error.statusCode)==='409')){
+   if(isCopy)throw Error('Nome già utilizzato. Scegli un altro nome per la copia.');
    if(!confirm('Sostituire la scheda online «'+name+'»?')){report('Salvataggio annullato.');return;}
    result=await bucket.upload(name,blob,{upsert:true,contentType:'text/plain'});
   }
   if(result.error)throw result.error;
-  if(sheetTxtContent()===content){dirty=false;filename.value=name;}
-  selected=name;
+  if(readRequest===stamp&&filename.value===inputName){
+   if(isCopy)copyRequest=null;
+   if(sheetTxtContent()===content){dirty=false;filename.value=name;}
+   selected=name;
+  }
   try{
    const cached=await readCache(owner);
    cached.set(name,{version:null,blob});

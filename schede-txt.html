@@ -94,7 +94,15 @@ function kleosFormatTxtView(container,text){
 <main class="page">
 <h1>Crea e salva schede TXT</h1><div class="muted">Scrivi la scheda, controlla l’anteprima e salvala sul computer. Riapri un TXT per modificarlo.</div>
 <div class="toolbar"><button id="replaceExercise" type="button" class="primary">Modifica esercizio</button><button id="new">Nuova scheda</button><button id="example">Carica esempio</button><button id="kleosExample">Circuito Kleos 60 min + immagini</button></div>
-<div data-txt-cloud class="txtCloud"><label for="cloudTxtSelect">Schede TXT online</label><select id="cloudTxtSelect"><option value="">Scegli scheda online</option></select><button type="button" data-cloud-refresh>Aggiorna</button><button type="button" class="primary" data-cloud-save>Salva su Supabase</button><small role="status" aria-live="polite"></small></div><label class="field" for="filename">Nome del file</label><input class="filename" id="filename" value="scheda-allenamento.txt" autocomplete="off">
+<div data-txt-cloud class="txtCloud">
+ <label for="cloudTxtSelect">Schede TXT online</label>
+ <select id="cloudTxtSelect"><option value="">Scegli scheda online</option></select>
+ <button type="button" data-cloud-refresh>Aggiorna</button>
+ <button type="button" data-cloud-duplicate>Duplica scheda</button>
+ <button type="button" class="primary" data-cloud-save>Salva su Supabase</button>
+ <small role="status" aria-live="polite"></small>
+</div>
+<label class="field" for="filename">Nome del file</label><input class="filename" id="filename" value="scheda-allenamento.txt" autocomplete="off">
 <div id="status" class="status" role="status" aria-live="polite">Pronto: crea una scheda oppure carica l’esempio.</div>
 <section id="replacePanel" class="card replacement-panel" hidden aria-label="Sostituzione esercizio">
 <label data-row>Riga da modificare<select></select></label>

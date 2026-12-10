@@ -757,6 +757,29 @@ document.addEventListener('visibilitychange',()=>{if(techState.running)techTick(
  .monitorTxtOpen #monitorTxtText .kleosTxtTable.txtBlocks1 col:nth-child(2){width:13%!important}
  .monitorTxtOpen #monitorTxtText .kleosTxtTable.txtBlocks1 col:nth-child(3){width:26%!important}
 }
+@media(orientation:portrait) and (max-width:900px){
+ .monitorTxtOpen #monitorTxtText .kleosTxtTable.txtBlocks1 col:first-child{width:auto!important}
+ .monitorTxtOpen #monitorTxtText .kleosTxtTable.txtBlocks1 col:nth-child(2){
+  width:calc(44px * max(1,var(--sheet-zoom)))!important;
+ }
+ .monitorTxtOpen #monitorTxtText .kleosTxtTable.txtBlocks1 col:nth-child(3){
+  width:calc(49px * max(1,var(--sheet-zoom)))!important;
+ }
+ .monitorTxtOpen #monitorTxtText .txtBlocks1 :is(th,td):not(:first-child){padding-inline:3px!important}
+ .monitorTxtOpen #monitorTxtText .txtBlocks1 th:not(:first-child){letter-spacing:normal}
+ .monitorTxtOpen #monitorTxtText .txtBlocks1 :is(th:nth-child(2),.techRecoveryRow td:last-child){
+  white-space:nowrap!important;
+ }
+ .monitorTxtOpen #monitorTxtText .txtBlocks1 tbody tr:not(.techRecoveryRow) td{padding-block:3px!important}
+ .monitorTxtOpen #monitorTxtText .txtBlocks1 tbody .techRecoveryRow td{padding-block:1px!important}
+ .monitorTxtOpen #monitorTxtText .txtBlocks1 .kleosTxtExerciseIdentity{gap:4px!important}
+ .monitorTxtOpen #monitorTxtText .txtBlocks1 .kleosTxtExerciseThumb{
+  --portrait-thumb:calc(clamp(27px,5vw,36px) * min(1,var(--sheet-zoom)));
+  width:var(--portrait-thumb)!important;
+  height:var(--portrait-thumb)!important;
+  flex-basis:var(--portrait-thumb)!important;
+ }
+}
 </style>
 
 <style>
@@ -773,7 +796,7 @@ document.addEventListener('visibilitychange',()=>{if(techState.running)techTick(
  @media(min-width:901px){.techExerciseColumns[data-blocks="1"]{--exercise-columns:2}}
  @media(min-width:1250px){.techExerciseColumns[data-blocks="2"]{--exercise-columns:2}}
  @media(min-width:1550px){.techExerciseColumns[data-blocks="3"]{--exercise-columns:2}}
- @media(orientation:portrait) and (min-width:540px) and (min-height:900px){
+ @media(orientation:portrait) and (min-width:540px) and (min-height:800px){
   .techExerciseColumns{--exercise-columns:2}
  }
  #monitorTxtText.txtLargeZoom{overflow-x:auto!important;touch-action:pan-x pan-y}
@@ -790,7 +813,7 @@ document.addEventListener('visibilitychange',()=>{if(techState.running)techTick(
  #monitorTxtText.txtLargeZoom > :is(.techExerciseColumns,.kleosTxtTableWrap){
   min-width:calc(var(--zoom-table-width) * var(--sheet-zoom) * var(--exercise-columns,1));
  }
- @media(orientation:portrait) and (min-width:540px) and (max-width:1080px) and (min-height:900px){
+ @media(orientation:portrait) and (min-width:540px) and (max-width:1080px) and (min-height:800px){
   .monitorTxtOpen #monitorTxtText .techExerciseColumns:is([data-blocks="2"],[data-blocks="3"]) .kleosTxtTable :is(th,td){
    padding-inline:2px!important;
    letter-spacing:normal;

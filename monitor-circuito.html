@@ -496,6 +496,10 @@ footer{gap:7px!important;padding:10px 18px!important;min-height:0!important;back
 main{padding:16px 22px!important;gap:16px!important}.stage{border-color:#a6ff0060;border-radius:18px;box-shadow:var(--tech-glow)}.stage .timer{background:#a6ff00;color:#102000!important;border-radius:14px;padding:12px;font-size:clamp(80px,12vw,200px);line-height:1}.stage .exercise{font-size:clamp(30px,4vw,64px);line-height:1.08}.stage .note{font-size:16px}.side .box{border-radius:12px;border-color:#a6ff0030}
 @media(max-width:900px){.screen{grid-template-rows:68px minmax(0,1fr) auto!important}.screen>header{padding:8px 12px!important;gap:10px!important}.brand{font-size:12px!important}.techBrandLogo{width:26px;height:26px}.monitorTxtPane{margin:8px!important;padding:9px!important}.techHero{grid-template-columns:76px minmax(0,1fr) 150px;gap:10px;padding:10px;min-height:110px}.techHeroImage{width:76px;height:76px}.techHeroTitle{font-size:20px}.techTimerValue{font-size:49px}.techHeroMeta{font-size:10px}.techStats{font-size:10px;gap:8px}.techProgress{min-width:60px}footer{padding:7px!important;gap:5px!important}footer button,footer select{font-size:10px!important;min-height:34px!important;padding:6px 8px!important}}
 @media(max-width:600px){.screen{grid-template-rows:58px minmax(0,1fr) auto!important}.screen>header{grid-template-columns:minmax(0,1fr) auto!important}.screen>header>div:nth-child(2){display:none}.brand{font-size:12px!important}.clock{font-size:25px!important}.monitorTxtPane{margin:5px!important;padding:7px!important}.monitorTxtTools label{display:none}.monitorTxtName{display:none}.techHero{grid-template-columns:55px minmax(0,1fr) 105px;padding:8px;gap:8px;min-height:95px}.techHeroImage{width:55px;height:64px}.techHeroTitle{font-size:16px}.techKicker{font-size:8px;margin-bottom:4px;letter-spacing:.08em}.techTimer{padding:9px 4px}.techTimerValue{font-size:35px}.techTimerLabel{font-size:8px}.techHeroMeta{font-size:9px;margin-top:4px}.techStats{margin-top:7px;font-size:8px;gap:6px}.techProgress{display:none}#monitorTxtText .kleosTxtTable td{font-size:calc(11px * var(--sheet-zoom))!important;padding:4px!important}#monitorTxtText .kleosTxtTable th{font-size:9px!important}#monitorTxtText .kleosTxtExerciseThumb{width:calc(27px * var(--sheet-zoom))!important;height:calc(27px * var(--sheet-zoom))!important;flex-basis:calc(27px * var(--sheet-zoom))!important}#monitorTxtText .kleosTxtExerciseIdentity{flex-wrap:nowrap!important}footer{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px!important}footer select{max-width:100%;width:100%;grid-column:span 2}footer button{font-size:8px!important;padding:6px 3px!important;min-height:31px!important}footer button[onclick="techMode()&&techStart()"]{min-width:0!important}.screen>main{grid-template-columns:1fr!important;padding:8px!important}.screen>main .side{display:none}}
+.techCircuitRounds{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:800}
+.techCircuitRounds select{color-scheme:dark;min-width:0;min-height:28px;padding:2px 6px;border-color:#a6ff0060;border-radius:6px;background:#111713;color:#a6ff00;font-size:12px}
+.techCircuitRounds select:focus-visible{outline:2px solid #a6ff00;outline-offset:2px}
+.techCircuitRounds select:disabled{opacity:.55}
 </style><script>function techDuration(value){
  const text=String(value??'').trim();
  const clock=text.match(/^(\d+):([0-5]\d)(?::([0-5]\d))?(?![:\d])/);
@@ -513,7 +517,7 @@ function techWorkoutCells(line){
  const cells=line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(value=>value.trim());
  return [3,5,7].includes(cells.length)&&cells[0]&&/^\d+$/.test(cells[1])&&Number(cells[1])>0?cells:null;
 }
-function parseKleosWorkout(text){
+function parseKleosWorkout(text,circuitRounds=1){
  const lines=String(text).split(/\r\n|\r|\n/).filter(line=>!/^@kleos-immagini:/i.test(line));
  const plain=lines.join('\n');
  const title=(plain.match(/^#\s+(.+)$/m)||[])[1]||'Scheda TXT';
@@ -568,14 +572,21 @@ function parseKleosWorkout(text){
   for(let r=1;r<=rounds;r++)for(const row of rows){const w=row.work.find(w=>w.block===b);if(w&&r<=w.sets)steps.push({...w,name:row.name,row:row.index,round:r,rounds,kind:'work'});}
  }
  const timeline=[];
- for(const [i,step] of steps.entries()){
-  timeline.push(step);
-  const next=steps[i+1];
-  if(step.rest>0&&(next||step.explicitRest))timeline.push({...step,kind:'rest',seconds:step.rest});
-  if(!next)continue;
-  if(roundRest>0&&next.block===step.block&&next.round>step.round)timeline.push({...step,kind:'rest',roundRest:true,seconds:roundRest});
+ for(let circuitRound=1;circuitRound<=circuitRounds;circuitRound++){
+  for(const [i,work] of steps.entries()){
+   const step={...work,circuitRound};
+   const next=steps[i+1];
+   const repeatsCircuit=!next&&circuitRound<circuitRounds;
+   timeline.push(step);
+   if(step.rest>0&&(next||repeatsCircuit||step.explicitRest)){
+    timeline.push({...step,kind:'rest',seconds:step.rest});
+   }
+   if(roundRest>0&&(repeatsCircuit||(next?.block===step.block&&next.round>step.round))){
+    timeline.push({...step,kind:'rest',roundRest:true,seconds:roundRest});
+   }
+  }
  }
- return {title,rows,steps:timeline,total:timeline.reduce((total,step)=>total+step.seconds,0)};
+ return {title,rows,circuitRounds,steps:timeline,total:timeline.reduce((total,step)=>total+step.seconds,0)};
 }
 // UI integration: existing circuit handlers remain available outside TXT mode.
 const techState={plan:null,index:0,remaining:0,running:false,done:false,deadline:0,interval:null,images:null,lastRow:-1,lastStepRow:null};
@@ -583,6 +594,26 @@ const techPane=document.getElementById('monitorTxtPane');
 const techHero=document.createElement('section');techHero.className='techHero';techHero.setAttribute('aria-label','Esercizio e timer');
 techHero.innerHTML='<div id="techPhoto" class="techHeroImage"><span class="techHeroPlaceholder">K</span></div><div><div id="techPhase" class="techKicker">MONITOR ALLENAMENTO</div><div id="techName" class="techHeroTitle">Carica la tua scheda</div><div id="techMeta" class="techHeroMeta">Immagini, tempi e recuperi in un solo monitor.</div><div class="techStats"><span id="techRound">GIRO <strong>—</strong></span><div id="techProgress" class="techProgress"></div><span>TOTALE <strong id="techTotal">00:00</strong></span><span>RIMANENTE <strong id="techRemaining">00:00</strong></span></div></div><div class="techTimer"><div id="techTimer" class="techTimerValue" role="timer">00:00</div><div id="techTimerLabel" class="techTimerLabel">PRONTO</div></div>';
 techPane.insertBefore(techHero,document.getElementById('monitorTxtText'));
+const techSheet=document.getElementById('monitorTxtText');
+const techCircuitLabel=document.createElement('label');
+techCircuitLabel.className='techCircuitRounds';
+techCircuitLabel.textContent='Giri circuito';
+const techCircuitSelect=document.createElement('select');
+techCircuitSelect.disabled=true;
+for(let count=1;count<=10;count++){
+ techCircuitSelect.add(new Option(String(count),String(count)));
+}
+techCircuitLabel.append(techCircuitSelect);
+const techRoundDisplay=document.getElementById('techRound');
+techRoundDisplay.before(techCircuitLabel);
+const techSeriesDisplay=document.createElement('span');
+techRoundDisplay.after(techSeriesDisplay);
+techSeriesDisplay.hidden=true;
+techCircuitSelect.addEventListener('change',()=>{
+ if(!techState.running&&techState.plan?.steps.length){
+  kleosFormatTxtView(techSheet,techState.sheetText);
+ }
+});
 const renderTxtSheet=kleosFormatTxtView;
 function techMode(){return !techPane.hidden&&techState.plan?.steps.length>0;}
 function techTime(seconds){const n=Math.max(0,Math.ceil(seconds));return (n>=3600?String(Math.floor(n/3600)).padStart(2,'0')+':':'')+String(Math.floor(n/60)%60).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
@@ -623,8 +654,20 @@ function techPaint(){
  put('techTimer',t.done?'✓':s?.seconds?techTime(t.remaining):s?.label||'00:00');
  put('techTimerLabel',t.done?'COMPLETATO':t.running?(s?.kind==='rest'?'RECUPERO':'LAVORO'):'PRONTO / PAUSA');
  put('techTotal',techTime(p.total));put('techRemaining',techTime(t.done?0:t.remaining+p.steps.slice(t.index+1).reduce((a,x)=>a+x.seconds,0)));
- const round=document.getElementById('techRound');round.replaceChildren();round.append('GIRO ');const strong=document.createElement('strong');strong.textContent=`${s?.round||1}/${s?.rounds||1}`;round.append(strong);
- const bars=document.getElementById('techProgress');bars.replaceChildren();for(let i=1;i<=Math.min(20,s?.rounds||1);i++){const bar=document.createElement('span');bar.className=i<(s?.round||1)?'done':i===(s?.round||1)?'current':'';bars.append(bar);}
+ const circuitRound=s?.circuitRound??1;
+ techCircuitSelect.disabled=t.running||!p.steps.length;
+ techRoundDisplay.querySelector('strong').textContent=s?`${circuitRound}/${p.circuitRounds}`:'—';
+ techSeriesDisplay.hidden=(s?.rounds??0)<=1;
+ techSeriesDisplay.textContent=techSeriesDisplay.hidden?'':`SERIE ${s.round}/${s.rounds}`;
+ const progressRound=p.circuitRounds>1?circuitRound:(s?.round??1);
+ const progressTotal=p.circuitRounds>1?p.circuitRounds:(s?.rounds??1);
+ const bars=document.getElementById('techProgress');
+ bars.replaceChildren();
+ for(let i=1;i<=Math.min(20,progressTotal);i++){
+  const bar=document.createElement('span');
+  bar.className=t.done||i<progressRound?'done':i===progressRound?'current':'';
+  bars.append(bar);
+ }
  techHero.classList.toggle('recovery',s?.kind==='rest');
  const row=s?.row??-1,key=techStepRowKey(s);
  document.querySelectorAll('#monitorTxtText tr[data-tech-row]').forEach(el=>{
@@ -699,15 +742,20 @@ function arrangeTechColumns(container,rows){
  grid.append(left,right);container.append(grid);
 }
 function techLoad(text){
- techStop();const plan=parseKleosWorkout(text);techState.plan=plan;techState.images=kleosTxtImageData(text);techReset();
+ techStop();
+ const plan=parseKleosWorkout(text,Number(techCircuitSelect.value));
+ techState.sheetText=text;
+ techState.plan=plan;
+ techState.images=kleosTxtImageData(text);
  const rows=[...document.querySelectorAll('#monitorTxtText tbody tr')];
   rows.forEach((row,index)=>{
    row.dataset.techRow=index;
    row.tabIndex=0;
    const jump=()=>{
-    const current=plan.steps[techState.index];
-    let at=plan.steps.findIndex(s=>s.kind==='work'&&s.row===index&&s.round===(current?.round||1)&&s.block===(current?.block||0));
-    if(at<0)at=plan.steps.findIndex(s=>s.kind==='work'&&s.row===index);
+     const current=plan.steps[techState.index];
+     const inCurrentCircuit=s=>s.kind==='work'&&s.row===index&&s.circuitRound===current?.circuitRound;
+     let at=plan.steps.findIndex(s=>inCurrentCircuit(s)&&s.round===current.round&&s.block===current.block);
+     if(at<0)at=plan.steps.findIndex(inCurrentCircuit);
     if(at<0)return;
     const step=plan.steps[at];
     techState.index=at;
@@ -722,7 +770,7 @@ function techLoad(text){
   });
  techRenderRecoveryRows(rows,plan);
  arrangeTechColumns(document.getElementById('monitorTxtText'),rows);
- techPaint();
+ techReset();
 }
 kleosFormatTxtView=function(el,text){renderTxtSheet(el,text);if(el.id==='monitorTxtText'){techLoad(text);}};
 fitSheet=function(el){
